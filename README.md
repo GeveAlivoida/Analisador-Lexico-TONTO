@@ -3,7 +3,7 @@
 **Disciplina:** Compiladores — UFERSA/CCEN/Departamento de Computação   
 **Professor:** Patrício de Alencar Silva    
 **Ferramenta:** PLY (Python Lex-Yacc)   
-**Grupo**: João Vitor Russo Liberalino, Alian Aguiar, Francisco Bisneto
+**Integrantes**: João Vitor Russo, Alian Aguiar, Francisco Tavares
 
 ## 1. Objetivo
 

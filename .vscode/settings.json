@@ -2,5 +2,6 @@
     "files.associations": {
         "*.pl": "prolog",
         "plyconfig.json": "jsonc"
-    }
+    },
+    "python-envs.defaultEnvManager": "ms-python.python:system"
 }

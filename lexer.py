@@ -19,14 +19,12 @@ tokens = (
 
 # Regras para reconhecer os símbolos
 
-
-
 def t_SIMBOLO(t):
     r'\.\.|<>--|--<>|\{|\}|\(|\)|\[|\]|\*|@|:|--'
     return t
 
 def t_ESTEREOTIPO_CLASSE(t):
-    r'(?:event|situation|process|category|mixin|phaseMixin|roleMixin|historicalRoleMixin|kind|collective|quantity|quality|mode|intrisicMode|extrinsicMode|subkind|phase|role|historicalRole)(?![a-zA-Z0-9_])'
+    r'(?:event|situation|process|category|mixin|phaseMixin|roleMixin|historicalRoleMixin|kind|collective|quantity|quality|mode|intrinsicMode|extrinsicMode|subkind|phase|role|historicalRole)(?![a-zA-Z0-9_])'
     return t 
 
 def t_ESTEREOTIPO_RELACAO(t):
