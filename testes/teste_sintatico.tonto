@@ -1,0 +1,10 @@
+package Person
+
+kind Person {
+    name: string
+    birthDate: date
+}
+
+phase Child {
+    age: number
+}
