@@ -1,0 +1,9 @@
+enum EyeColor {
+    Blue,
+    Green
+}
+
+datatype AddressDataType {
+    street: string
+    amount: number
+}
