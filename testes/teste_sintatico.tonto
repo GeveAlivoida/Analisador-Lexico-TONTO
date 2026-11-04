@@ -8,6 +8,31 @@ kind Person {
 phase Child {
     age: number
 }
+phase Teenager
+phase Adult
 
-disjoint complete genset A where Child specializes Person
-complete disjoint genset B where Child specializes Person
+// Genset, ambas as formas.
+disjoint complete genset PhasesOfPersonA where Child, Teenager, Adult specializes Person
+genset PhasesOfPersonB {
+    general Person
+    specifics Child, Teenager, Adult
+}
+
+kind Department {
+    name: string
+}
+
+kind Employee {
+    name: string
+}
+
+// Relação interna
+kind University {
+    name: string
+    @componentOf [1] <>-- has -- [1..*] Department
+}
+
+// Relação externa
+@mediation relation Department [1..*] -- employs -- [1] Employee
+
+complete disjoint genset PhasesOfPersonC where Child, Teenager, Adult specializes Person // Errado

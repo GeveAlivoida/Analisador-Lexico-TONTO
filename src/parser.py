@@ -2,7 +2,7 @@ import ply.yacc as yacc
 from lexer import tokens
 
 def p_inicio(p):
-    'inicio : pacote lista_classes'
+    'inicio : pacote lista_declaracoes'
 
 #regras de pacotes:
 def p_pacote(p):
@@ -59,16 +59,14 @@ def p_genset_completo(p):
 
 
 def p_restricao_disjuncao(p):
-    '''restricao_disjuncao : DISJOINT
-                           | OVERLAPPING'''
+    'restricao_disjuncao : DISJOINT'
 
 def p_restricao_disjuncao_vazia(p):
     'restricao_disjuncao :'
 
 
 def p_restricao_completude(p):
-    '''restricao_completude : COMPLETE
-                            | INCOMPLETE'''
+    'restricao_completude : COMPLETE'
 
 def p_restricao_completude_vazia(p):
     'restricao_completude :'

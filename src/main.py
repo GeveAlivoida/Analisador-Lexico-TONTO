@@ -8,7 +8,6 @@ caminho_arquivo  = "testes/teste_sintatico.tonto"
 with open(caminho_arquivo, "r", encoding="utf-8") as arquivo:
     codigo = arquivo.read()
 
-
 #reinicia o contador de alinhas 
 lexer.lineno=1
 
