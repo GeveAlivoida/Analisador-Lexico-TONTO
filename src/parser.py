@@ -30,6 +30,9 @@ def p_classe(p):
     'classe : ESTEREOTIPO_CLASSE CLASSE "{" lista_atributos "}"'
     print("Classe reconhecida:", p[1], p[2])
 
+def p_classe_sem_corpo(p):
+    'classe : ESTEREOTIPO_CLASSE CLASSE'
+    print("Classe reconhecida (sem corpo):", p[1], p[2])
 
 #regras de atributos das classes:
 def p_lista_atributo_varios(p):
@@ -121,7 +124,7 @@ def p_limite(p):
 #regras de tratamento de erro:
 def p_error(p):
     if p:
-        print(f"Erro de sintaxe: {p.value}")
+        print(f"Erro de sintaxe na linha {p.lineno}: '{p.value}' ({p.type})")
     else:
         print("Erro de sintaxe: fim inesperado do arquivo")
 
