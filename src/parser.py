@@ -2,12 +2,26 @@ import ply.yacc as yacc
 from src.lexer import tokens
 
 def p_inicio(p):
-    'inicio : pacote lista_declaracoes'
+    'inicio : pacote lista_importacoes lista_declaracoes'
 
 #regras de pacotes:
 def p_pacote(p):
     'pacote : PACKAGE CLASSE'
     print("pacote reconhecido:",p[2])
+
+
+#regras de importação
+def p_lista_importacoes(p):
+    '''lista_importacoes : importacao lista_importacoes
+                         | empty'''
+
+def p_importacao(p):
+    'importacao : IMPORT CLASSE'
+    print("Pacote importado:", p[2])
+
+def p_empty(p):
+    'empty :'
+    pass
 
 
 #regras da lista de declarações (ponto de integração das demais partes):
@@ -35,14 +49,22 @@ def p_declaracao_relacao_externa(p):
     'declaracao : relacao_externa'
 
 def p_classe(p):
-    'classe : ESTEREOTIPO_CLASSE CLASSE "{" lista_atributos "}"'
+    'classe : ESTEREOTIPO_CLASSE CLASSE especializacao "{" lista_atributos "}"'
     print("Classe reconhecida:", p[1], p[2])
 
-def p_classe_sem_corpo(p):
-    'classe : ESTEREOTIPO_CLASSE CLASSE'
-    print("Classe reconhecida (sem corpo):", p[1], p[2])
+    if p[3]:
+        print("Especializa:", p[3])
 
-#regras de atributos das classes:
+
+def p_classe_sem_corpo(p):
+    'classe : ESTEREOTIPO_CLASSE CLASSE especializacao'
+    print("Classe reconhecida:", p[1], p[2])
+
+    if p[3]:
+        print("Especializa:", p[3])
+
+# Regras de atributos das classes
+
 def p_lista_atributo_varios(p):
     'lista_atributos : atributo lista_atributos'
 
@@ -53,11 +75,55 @@ def p_lista_atributo_vazia(p):
     'lista_atributos :'
 
 
+# Regras de tipos dos atributos
+
+def p_tipo_atributo_nativo(p):
+    'tipo_atributo : TIPO_NATIVO'
+    p[0] = p[1]
+
+def p_tipo_atributo_personalizado(p):
+    'tipo_atributo : CLASSE'
+    p[0] = p[1]
+
+# Declaração de atributo
 
 def p_atributo(p):
-    'atributo : RELACAO ":" TIPO_NATIVO'
-    print("Atributo reconhecido: ",p[1], p[3])
+    'atributo : RELACAO ":" tipo_atributo cardinalidade metapropriedades'
 
+    print("Atributo reconhecido:", p[1], "| Tipo:", p[3])
+
+    if p[5]:
+        print("Metapropriedade:", p[5])
+
+#regra de metaatributos
+def p_metapropriedades(p):
+    'metapropriedades : "{" META_ATRIBUTO "}"'
+    p[0] = p[2]
+
+
+def p_metapropriedades_vazia(p):
+    'metapropriedades : empty'
+    p[0] = None
+
+    
+
+# Regras de especialização
+
+def p_especializacao(p):
+    'especializacao : SPECIALIZES lista_superclasses'
+    p[0] = p[2]
+
+def p_lista_superclasses_varias(p):
+    'lista_superclasses : CLASSE "," lista_superclasses'
+    p[0] = [p[1]] + p[3]
+
+def p_lista_superclasses_uma(p):
+    'lista_superclasses : CLASSE'
+    p[0] = [p[1]]
+
+def p_especializacao_vazia(p):
+    'especializacao :'
+    p[0] = None
 
 #regras de gensets:
 def p_genset_curto(p):

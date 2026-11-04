@@ -10,6 +10,7 @@ tokens = (
     'ESTEREOTIPO_RELACAO',
     'PALAVRA_RESERVADA',
     'PACKAGE',
+    'IMPORT',
     'CLASSE',
     'RELACAO',
     'INSTANCIA',
@@ -49,6 +50,8 @@ SIMBOLOS = {
 }
 
 RESERVADAS = {
+    'package': 'PACKAGE',
+    'import': 'IMPORT',
     'genset': 'GENSET',
     'disjoint': 'DISJOINT',
     'complete': 'COMPLETE',
@@ -88,7 +91,7 @@ def t_SIMBOLO(t):
     return t
 
 def t_ESTEREOTIPO_CLASSE(t):
-    r'(?:event|situation|process|category|mixin|phaseMixin|roleMixin|historicalRoleMixin|kind|collective|quantity|quality|mode|intrinsicMode|extrinsicMode|subkind|phase|role|historicalRole)(?![a-zA-Z0-9_])'
+    r'(?:event|situation|process|category|mixin|phaseMixin|roleMixin|historicalRoleMixin|kind|collective|quantity|quality|mode|intrinsicMode|extrinsicMode|subkind|phase|role|historicalRole|relator|type|powertype|class)(?![a-zA-Z0-9_])'
     return t 
 
 def t_ESTEREOTIPO_RELACAO(t):
@@ -98,11 +101,8 @@ def t_ESTEREOTIPO_RELACAO(t):
 def t_PALAVRA_RESERVADA(t):
     r'(?:genset|disjoint|overlapping|complete|incomplete|where|general|specifics|specializes|relation|package|import|functional-complexes)(?![a-zA-Z0-9_])'
 
-    if t.value == 'package':
-        t.type = 'PACKAGE'
-    elif t.value in RESERVADAS:
+    if t.value in RESERVADAS:
         t.type = RESERVADAS[t.value]
-
     return t
 
 def t_TIPO_NATIVO(t):
