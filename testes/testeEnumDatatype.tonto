@@ -1,9 +1,11 @@
-enum EyeColor {
-    Blue,
-    Green
+package Teste
+
+enum Cor {
+    Azul,
+    Verde
 }
 
-datatype AddressDataType {
-    street: string
-    amount: number
+datatype EnderecoDataType {
+    rua: string
+    numero: number
 }
