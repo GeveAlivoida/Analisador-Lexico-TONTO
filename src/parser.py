@@ -270,6 +270,9 @@ def p_nome_id(p):
     "nome : ID"
     p[0] = p[1]
 
+def p_nome_tipo_nativo(p):
+    "nome : TIPO_NATIVO"
+    p[0] = p[1]
 
 # Regras de lista de valores de enums
 def p_lista_valores_enums_vazia(p):
