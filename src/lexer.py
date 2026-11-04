@@ -93,7 +93,7 @@ def t_ESTEREOTIPO_RELACAO(t):
     return t 
 
 def t_PALAVRA_RESERVADA(t):
-    r'(?:genset|disjoint|complete|general|specifics|where|package|import|functional-complexes)(?![a-zA-Z0-9_])'
+    r'(?:genset|disjoint|overlapping|complete|incomplete|where|general|specifics|specializes|relation|package|import|functional-complexes)(?![a-zA-Z0-9_])'
 
     if t.value == 'package':
         t.type = 'PACKAGE'
