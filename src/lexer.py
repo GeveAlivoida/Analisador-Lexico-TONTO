@@ -16,7 +16,49 @@ tokens = (
     'META_ATRIBUTO',
     'NUMERO',
     'ERRO',
+    'GENSET',
+    'DISJOINT',
+    'OVERLAPPING',
+    'COMPLETE',
+    'INCOMPLETE',
+    'WHERE',
+    'GENERAL',
+    'SPECIFICS',
+    'SPECIALIZES',
+    'RELATION',
+    'ARROBA',
+    'ABRE_COLCHETE',
+    'FECHA_COLCHETE',
+    'ASTERISCO',
+    'INTERVALO',
+    'ASSOCIACAO',
+    'AGREGACAO',
+    'AGREGACAO_INVERTIDA',
 )
+
+SIMBOLOS = {
+    '@': 'ARROBA',
+    '[': 'ABRE_COLCHETE',
+    ']': 'FECHA_COLCHETE',
+    '*': 'ASTERISCO',
+    '..': 'INTERVALO',
+    '--': 'ASSOCIACAO',
+    '<>--': 'AGREGACAO',
+    '--<>': 'AGREGACAO_INVERTIDA',
+}
+
+RESERVADAS = {
+    'genset': 'GENSET',
+    'disjoint': 'DISJOINT',
+    'overlapping': 'OVERLAPPING',
+    'complete': 'COMPLETE',
+    'incomplete': 'INCOMPLETE',
+    'where': 'WHERE',
+    'general': 'GENERAL',
+    'specifics': 'SPECIFICS',
+    'specializes': 'SPECIALIZES',
+    'relation': 'RELATION', 
+}
 
 literals = '{}:,'
 
@@ -32,6 +74,7 @@ def t_DATATYPE(t):
 
 def t_SIMBOLO(t):
     r'\.\.|<>--|--<>|\(|\)|\[|\]|\*|@|--'
+    t.type = SIMBOLOS.get(t.value, 'SIMBOLO')
     return t
 
 def t_ESTEREOTIPO_CLASSE(t):
@@ -47,6 +90,8 @@ def t_PALAVRA_RESERVADA(t):
 
     if t.value == 'package':
         t.type = 'PACKAGE'
+    elif t.value in RESERVADAS:
+        t.type = RESERVADAS[t.value]
 
     return t
 

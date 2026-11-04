@@ -8,3 +8,6 @@ kind Person {
 phase Child {
     age: number
 }
+
+disjoint complete genset A where Child specializes Person
+complete disjoint genset B where Child specializes Person
