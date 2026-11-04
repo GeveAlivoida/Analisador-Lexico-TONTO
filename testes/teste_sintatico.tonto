@@ -1,38 +1,26 @@
-package Person
+package Pessoas
 
 kind Person {
     name: string
-    birthDate: date
-}
-
-phase Child {
     age: number
-}
-phase Teenager
-phase Adult
+    isActive: boolean
+    birthDate: date
+    birthTime: time
+    lastUpdate: datetime
 
-// Genset, ambas as formas.
-disjoint complete genset PhasesOfPersonA where Child, Teenager, Adult specializes Person
-genset PhasesOfPersonB {
-    general Person
-    specifics Child, Teenager, Adult
-}
+    address: Address
+    eyeColor: EyeColor
+    contact: Contact
+    profession: Profession
 
-kind Department {
-    name: string
-}
-
-kind Employee {
-    name: string
+    registration: string {const}
+    description: string {derived}
+    alternateNames: string {ordered}
+    fullName: string {redefines}
+    nickname: string {subsets}
 }
 
-// Relação interna
-kind University {
-    name: string
-    @componentOf [1] <>-- has -- [1..*] Department
-}
-
-/* Relação externa */
-@mediation relation Department [1..*] -- employs -- [1] Employee
-
-complete disjoint genset PhasesOfPersonC where Child, Teenager, Adult specializes Person // Errado
+datatype Address
+datatype EyeColor
+datatype Contact
+datatype Profession

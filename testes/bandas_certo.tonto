@@ -2,7 +2,7 @@ package BandasCerto
 
 import Musica
 
-category Instrumento of functional-complexes, collectives {
+category Instrumento{
     nome: string
     descricao: string
     eletrico: boolean
@@ -47,13 +47,6 @@ mode HabilidadeMusical
 intrinsicMode Destreza
 extrinsicMode TrabalhoEmEquipe
 
-type MusicoPorInstrumentoTocado
-disjoint genset TipoDeMusico {
-    general Musico
-    categorizer MusicoPorInstrumentoTocado
-    specifics Vocalista, Guitarrista, Baterista
-}
-
 kind Banda {
     nome: string
     @memberOf
@@ -84,6 +77,3 @@ kind Disco {
     numFaixas: number { const }
     faixas: string [1..*] { ordered }
 }
-
-kind Violao1 (instanceOf Violao)
-kind banda02 (instanceOf Banda)

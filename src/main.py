@@ -1,8 +1,8 @@
-from src.lexer import lexer
-from src.parser import parser
+from lexer import lexer
+from parser import parser
 
 # testar os arquivo
-caminho_arquivo  = "testes/testeEnumDatatype.tonto"
+caminho_arquivo  = "testes/bandas_certo.tonto"
 
 # realizar a leitura do arquivo tonto
 with open(caminho_arquivo, "r", encoding="utf-8") as arquivo:

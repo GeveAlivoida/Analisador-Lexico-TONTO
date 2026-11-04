@@ -1,5 +1,5 @@
 import ply.yacc as yacc
-from src.lexer import tokens
+from lexer import tokens
 
 def p_inicio(p):
     'inicio : pacote lista_importacoes lista_declaracoes'
@@ -91,6 +91,7 @@ def p_atributo(p):
     'atributo : RELACAO ":" tipo_atributo cardinalidade metapropriedades'
 
     print("Atributo reconhecido:", p[1], "| Tipo:", p[3])
+    print("Cardinalidade:", p[4])
 
     if p[5]:
         print("Metapropriedade:", p[5])
@@ -183,17 +184,27 @@ def p_conector(p):
                 | ASSOCIACAO RELACAO AGREGACAO_INVERTIDA'''
 
 
-def p_cardinalidade(p):
-    '''cardinalidade : ABRE_COLCHETE limite FECHA_COLCHETE
-                     | ABRE_COLCHETE limite INTERVALO limite FECHA_COLCHETE'''
+# regras de cardinalidade
+
+def p_cardinalidade_unica(p):
+    'cardinalidade : ABRE_COLCHETE limite FECHA_COLCHETE'
+    p[0] = p[2]
+
+
+def p_cardinalidade_intervalo(p):
+    'cardinalidade : ABRE_COLCHETE limite INTERVALO limite FECHA_COLCHETE'
+    p[0] = str(p[2]) + ".." + str(p[4])
+
 
 def p_cardinalidade_vazia(p):
     'cardinalidade :'
+    p[0] = "1"
+
 
 def p_limite(p):
     '''limite : NUMERO
               | ASTERISCO'''
-
+    p[0] = p[1]
 
 
 
