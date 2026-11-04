@@ -1,13 +1,28 @@
 import ply.yacc as yacc
 from lexer import tokens
 
+# --- ESTRUTURA PARA A TABELA DE SÍNTESE ---
+tabela_sintese = {
+    "pacote": None,
+    "importacoes": [],
+    "classes": {},       # Nome da classe -> { estereotipo, atributos, relacoes_internas }
+    "relacoes_externas": [],
+    "gensets": [],
+    "enums": [],
+    "datatypes": []
+}
+
+# Variável auxiliar para rastrear a última classe lida
+ultima_classe = None
+
 def p_inicio(p):
     'inicio : pacote lista_importacoes lista_declaracoes'
 
 #regras de pacotes:
 def p_pacote(p):
     'pacote : PACKAGE CLASSE'
-    print("pacote reconhecido:",p[2])
+    tabela_sintese["pacote"] = p[2]
+    print("pacote reconhecido:", p[2])
 
 
 #regras de importação
@@ -17,6 +32,7 @@ def p_lista_importacoes(p):
 
 def p_importacao(p):
     'importacao : IMPORT CLASSE'
+    tabela_sintese["importacoes"].append(p[2])
     print("Pacote importado:", p[2])
 
 def p_empty(p):
@@ -40,26 +56,42 @@ def p_declaracao_genset(p):
 def p_declaracao_enum(p):
     'declaracao : declaracao_enum'
     p[0] = p[1]
+    tabela_sintese["enums"].append(p[1])
 
 def p_declaracao_datatype(p):
     'declaracao : declaracao_datatype'
     p[0] = p[1]
+    tabela_sintese["datatypes"].append(p[1])
 
 def p_declaracao_relacao_externa(p):
     'declaracao : relacao_externa'
 
 def p_classe(p):
     'classe : ESTEREOTIPO_CLASSE CLASSE especializacao "{" lista_atributos "}"'
+    global ultima_classe
+    ultima_classe = p[2]
+    tabela_sintese["classes"][p[2]] = {
+        "estereotipo": p[1],
+        "especializa": p[3],
+        "atributos": [],
+        "relacoes_internas": []
+    }
     print("Classe reconhecida:", p[1], p[2])
-
     if p[3]:
         print("Especializa:", p[3])
 
 
 def p_classe_sem_corpo(p):
     'classe : ESTEREOTIPO_CLASSE CLASSE especializacao'
+    global ultima_classe
+    ultima_classe = p[2]
+    tabela_sintese["classes"][p[2]] = {
+        "estereotipo": p[1],
+        "especializa": p[3],
+        "atributos": [],
+        "relacoes_internas": []
+    }
     print("Classe reconhecida:", p[1], p[2])
-
     if p[3]:
         print("Especializa:", p[3])
 
@@ -89,6 +121,8 @@ def p_tipo_atributo_personalizado(p):
 
 def p_atributo(p):
     'atributo : RELACAO ":" tipo_atributo cardinalidade metapropriedades'
+    if ultima_classe and ultima_classe in tabela_sintese["classes"]:
+        tabela_sintese["classes"][ultima_classe]["atributos"].append(p[1])
 
     print("Atributo reconhecido:", p[1], "| Tipo:", p[3])
     print("Cardinalidade:", p[4])
@@ -129,10 +163,12 @@ def p_especializacao_vazia(p):
 #regras de gensets:
 def p_genset_curto(p):
     'genset : restricao_disjuncao restricao_completude GENSET CLASSE WHERE lista_especificos SPECIALIZES CLASSE'
+    tabela_sintese["gensets"].append(p[4])
     print("Genset reconhecido:", p[4], "| geral:", p[8])
 
 def p_genset_completo(p):
     'genset : restricao_disjuncao restricao_completude GENSET CLASSE "{" GENERAL CLASSE SPECIFICS lista_especificos "}"'
+    tabela_sintese["gensets"].append(p[4])
     print("Genset reconhecido:", p[4], "| geral:", p[7])
 
 
@@ -160,10 +196,17 @@ def p_lista_especificos_um(p):
 #regras de relações:
 def p_relacao_interna(p):
     'relacao_interna : estereotipo_relacao cardinalidade conector cardinalidade CLASSE'
+    if ultima_classe and ultima_classe in tabela_sintese["classes"]:
+        tabela_sintese["classes"][ultima_classe]["relacoes_internas"].append({
+            "estereotipo": p[1], "destino": p[5]
+        })
     print("Relação interna reconhecida:", p[1], "->", p[5])
 
 def p_relacao_externa(p):
     'relacao_externa : estereotipo_relacao RELATION CLASSE cardinalidade conector cardinalidade CLASSE'
+    tabela_sintese["relacoes_externas"].append({
+        "estereotipo": p[1], "origem": p[3], "destino": p[7]
+    })
     print("Relação externa reconhecida:", p[1], p[3], "->", p[7])
 
 
@@ -207,10 +250,6 @@ def p_limite(p):
     p[0] = p[1]
 
 
-
-# Criei o síbolo não terminal "nome". Ele abrange os tokens CLASSE, RELACAO, INSTANCIA, NOVO_TIPO e ID. 
-# O "nome" foi usado para representar todas as possibilidades de escrita de nomes de enums e datatypes 
-# para não mudar o lexer do projeto.
 def p_nome_classe(p):
     "nome : CLASSE"
     p[0] = p[1]
@@ -253,13 +292,11 @@ def p_lista_valores_enums_multipla(p):
 # Regras de enumerações
 def p_declaracao_enum_regra(p):
     "declaracao_enum : ENUM nome '{' lista_valores_enums_opcional '}'"
-
     p[0] = {
         "tipo" : "enum",
         "nome" : p[2],
         "valores" : p[4]
     }
-
     print("Enum reconhecida:", p[0])
 
 
@@ -280,7 +317,6 @@ def p_atributo_datatype(p):
     }
 
 
-# Regras de lista de atributos de datatypes
 def p_lista_atributos_datatype_unica(p):
     "lista_atributos_datatype : atributo_datatype"
     p[0] = [p[1]]
@@ -307,7 +343,6 @@ def p_corpo_datatype_vazio(p):
     p[0] = []
 
 
-# Regras de especialização de datatypes
 def p_lista_tipos_especializados_unica(p):
     "lista_tipos_especializados : nome"
     p[0] = [p[1]]
@@ -324,7 +359,6 @@ def p_especializacao_datatype_vazio(p):
     "especializacao_datatype_opcional :"
     p[0] = []
 
-# Regras de tipos de dados
 def p_declaracao_datatype_regra(p):
     "declaracao_datatype : DATATYPE nome especializacao_datatype_opcional corpo_datatype_opcional"
     p[0] = {
@@ -336,7 +370,44 @@ def p_declaracao_datatype_regra(p):
     print("DataType reconhecido:", p[0])
 
 
+# Função para exibir a Tabela de Síntese formatada
+def exibir_tabela_sintese():
+    print("\n" + "="*50)
+    print("             TABELA DE SÍNTESE - TONTO")
+    print("="*50)
+    print(f"Pacote Principal: {tabela_sintese['pacote']}")
+    print(f"Importações: {', '.join(tabela_sintese['importacoes']) if tabela_sintese['importacoes'] else 'Nenhuma'}")
+    
+    print(f"\nClasses Declaradas ({len(tabela_sintese['classes'])}):")
+    for nome, dados in tabela_sintese['classes'].items():
+        print(f"  - [{dados['estereotipo']}] {nome}")
+        if dados['atributos']:
+            print(f"      Atributos: {', '.join(dados['atributos'])}")
+        if dados['relacoes_internas']:
+            rels = [f"{r['estereotipo']} -> {r['destino']}" for r in dados['relacoes_internas']]
+            print(f"      Relações Internas: {', '.join(rels)}")
 
+    print(f"\nRelações Externas ({len(tabela_sintese['relacoes_externas'])}):")
+    for rel in tabela_sintese['relacoes_externas']:
+        print(f"  - [{rel['estereotipo']}] {rel['origem']} -> {rel['destino']}")
+
+    print(f"\nEnums ({len(tabela_sintese['enums'])}):")
+    for e in tabela_sintese['enums']:
+        print(f"  - {e['nome']} : {', '.join(e['valores']) if e['valores'] else 'Nenhum valor'}")
+
+    print(f"Datatypes ({len(tabela_sintese['datatypes'])}):")
+    for datatype in tabela_sintese['datatypes']:
+        print(f"  - {datatype['nome']} : Especializações: {', '.join(datatype['especializacoes']) if datatype['especializacoes'] else 'Nenhuma'}")
+        if datatype['atributos']:
+            attrs = [f"{attr['nome']} : {attr['tipo']}" for attr in datatype['atributos']]
+            print(f"      Atributos: {', '.join(attrs)}")
+        else:
+            print("      Atributos: Nenhum")
+    
+    print(f"Gensets ({len(tabela_sintese['gensets'])}):")
+    for genset in tabela_sintese['gensets']:
+        print(f"  - {genset}")
+    print("="*50)
 
 
 #regras de tratamento de erro:
