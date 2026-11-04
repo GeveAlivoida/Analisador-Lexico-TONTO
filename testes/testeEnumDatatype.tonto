@@ -1,11 +1,25 @@
-package Teste
+package Testes
 
 enum Cor {
     Azul,
-    Verde
+    Verde,
+    Vermelho
 }
+
+enum Estado {}
 
 datatype EnderecoDataType {
     rua: string
     numero: number
+}
+
+datatype PessoaDataType
+
+datatype DocumentoDataType {}
+
+datatype FilhoDataType specializes PessoaDataType
+
+datatype CadastroDataType specializes PessoaDataType, DocumentoDataType {
+    id: number
+    endereco: EnderecoDataType
 }

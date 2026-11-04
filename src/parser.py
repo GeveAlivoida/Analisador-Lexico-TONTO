@@ -287,12 +287,39 @@ def p_lista_atributos_datatype_opcional(p):
     p[0] = p[1]
 
 
+def p_corpo_datatype_opcional(p):
+    "corpo_datatype_opcional : '{' lista_atributos_datatype_opcional '}'"
+    p[0] = p[2]
+
+def p_corpo_datatype_vazio(p):
+    "corpo_datatype_opcional :"
+    p[0] = []
+
+
+# Regras de especialização de datatypes
+def p_lista_tipos_especializados_unica(p):
+    "lista_tipos_especializados : nome"
+    p[0] = [p[1]]
+
+def p_lista_tipos_especializados(p):
+    "lista_tipos_especializados : lista_tipos_especializados ',' nome"
+    p[0] = p[1] + [p[3]]
+
+def p_especializacao_datatype_opcional(p):
+    "especializacao_datatype_opcional : SPECIALIZES lista_tipos_especializados"
+    p[0] = p[2]
+
+def p_especializacao_datatype_vazio(p):
+    "especializacao_datatype_opcional :"
+    p[0] = []
+
 # Regras de tipos de dados
 def p_declaracao_datatype_regra(p):
-    "declaracao_datatype : DATATYPE nome '{' lista_atributos_datatype_opcional '}'"
+    "declaracao_datatype : DATATYPE nome especializacao_datatype_opcional corpo_datatype_opcional"
     p[0] = {
             "tipo" : "datatype",
             "nome" : p[2],
+            "especializacoes" : p[3],
             "atributos" : p[4]
         }
     print("DataType reconhecido:", p[0])
