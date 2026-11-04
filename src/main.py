@@ -1,5 +1,5 @@
-from lexer import lexer
-from parser import parser
+from src.lexer import lexer
+from parserTeste import parser
 
 # testar os arquivo
 caminho_arquivo  = "testes/teste_sintatico.tonto"

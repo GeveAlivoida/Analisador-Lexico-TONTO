@@ -3,6 +3,8 @@ import ply.lex as lex
 #lista de tokens até o momento
 
 tokens = (
+    'ENUM',
+    'DATATYPE',
     'SIMBOLO',
     'ESTEREOTIPO_CLASSE',
     'ESTEREOTIPO_RELACAO',
@@ -13,6 +15,7 @@ tokens = (
     'INSTANCIA',
     'TIPO_NATIVO',
     'NOVO_TIPO',
+    'ID',
     'META_ATRIBUTO',
     'NUMERO',
     'ERRO',
@@ -128,6 +131,10 @@ def t_RELACAO(t):
 
 def t_NUMERO(t):
     r'[0-9]+(?![a-zA-Z0-9_])'
+    return t
+
+def t_ID(t):
+    r'[_a-zA-Z][_a-zA-Z0-9]*'
     return t
 
 def t_ERRO(t):

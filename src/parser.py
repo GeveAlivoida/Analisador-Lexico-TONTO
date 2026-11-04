@@ -1,5 +1,5 @@
 import ply.yacc as yacc
-from lexer import tokens
+from src.lexer import tokens
 
 def p_inicio(p):
     'inicio : pacote lista_declaracoes'
