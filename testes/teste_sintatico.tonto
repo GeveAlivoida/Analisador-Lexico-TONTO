@@ -32,7 +32,7 @@ kind University {
     @componentOf [1] <>-- has -- [1..*] Department
 }
 
-// Relação externa
+/* Relação externa */
 @mediation relation Department [1..*] -- employs -- [1] Employee
 
 complete disjoint genset PhasesOfPersonC where Child, Teenager, Adult specializes Person // Errado

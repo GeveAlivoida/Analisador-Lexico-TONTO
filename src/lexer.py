@@ -18,9 +18,7 @@ tokens = (
     'ERRO',
     'GENSET',
     'DISJOINT',
-    'OVERLAPPING',
     'COMPLETE',
-    'INCOMPLETE',
     'WHERE',
     'GENERAL',
     'SPECIFICS',
@@ -50,9 +48,7 @@ SIMBOLOS = {
 RESERVADAS = {
     'genset': 'GENSET',
     'disjoint': 'DISJOINT',
-    'overlapping': 'OVERLAPPING',
     'complete': 'COMPLETE',
-    'incomplete': 'INCOMPLETE',
     'where': 'WHERE',
     'general': 'GENERAL',
     'specifics': 'SPECIFICS',
@@ -61,6 +57,17 @@ RESERVADAS = {
 }
 
 literals = '{}:,'
+
+# Ignora comentários
+
+def t_COMENTARIO_BLOCO(t):
+    r'/\*(.|\n)*?\*/'
+    t.lexer.lineno += t.value.count('\n')
+    pass
+
+def t_COMENTARIO_LINHA(t):    
+    r'//[^\n]*'
+    pass
 
 # Regras para reconhecer os símbolos
 
