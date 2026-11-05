@@ -412,13 +412,51 @@ def exibir_tabela_sintese():
         print(f"  - {genset}")
     print("="*50)
 
-
 #regras de tratamento de erro:
+
+def p_declaracao_erro(p):
+    'declaracao : error'
+    print(f"Recuperando erro na linha {p.lineno(1)}:")
+    parser.errok()  # Limpa o estado do parser para continuar a análise
+
+relatorio_erros = []
+
 def p_error(p):
     if p:
-        print(f"Erro de sintaxe na linha {p.lineno}: '{p.value}' ({p.type})")
+        mensagem = f"Erro de sintaxe na linha {p.lineno}: token inesperado '{p.value}' (Tipo {p.type})"
+        
+        # Armazena no relatório
+        relatorio_erros.append({
+            "linha": p.lineno,
+            "token": p.value,
+            "mensagem": mensagem,
+            "sugestao": "Verifique a estrutura sintática anterior, ponto e vírgula ou chaves."
+        })
+        
+        print(f"| {mensagem} |")
+        
+        # IMPORTANTE: Informa ao parser para entrar no modo de recuperação
+        # O PLY vai descartar tokens até encontrar um que coincida com a regra seguinte
+        parser.errok()
     else:
-        print("Erro de sintaxe: fim inesperado do arquivo")
+        print("Erro de sintaxe: Fim inesperado do arquivo (EOF).")
+        relatorio_erros.append({
+            "linha": "Fim do arquivo",
+            "token": "EOF",
+            "mensagem": "Fim inesperado do arquivo.",
+            "sugestao": "Verifique se esqueceu de fechar alguma chave '}'."
+        })
 
+def exibir_relatorio_erros():
+    print("\n" + "="*60)
+    print("           RELATÓRIO DE ERROS DA ONTOLOGIA")
+    print("="*60)
+    if not relatorio_erros:
+        print("Nenhum erro sintático encontrado! Ontologia válida.")
+    else:
+        for i, e in enumerate(relatorio_erros, 1):
+            print(f"{i}. {e['mensagem']}")
+            print(f"   -> {e['sugestao']}")
+    print("="*60)
 
 parser = yacc.yacc()

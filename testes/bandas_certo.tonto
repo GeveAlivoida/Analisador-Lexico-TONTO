@@ -2,6 +2,8 @@ package BandasCerto
 
 import Musica
 
+specializes Instrumento
+
 category Instrumento{
     nome: string
     descricao: string
