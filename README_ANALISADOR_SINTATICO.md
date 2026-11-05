@@ -135,10 +135,6 @@ Uma lógica similar foi aplicada às demais declarações, respeitando as caract
 
 - **`musica.tonto`**: ontologia sobre composição musical, com foco em datatypes compostos (`notaMusicalDataType`, `assinaturaTempoDataType`) e em um *generalization set* completo (`complete genset`).
 
-- **`teste_sintatico.tonto`**: verifica a declaração de um pacote com uma classe contendo atributos de tipos nativos, tipos personalizados e metaatributos, além de vários datatypes sem corpo.
-
-- **`testeEnumDatatype.tonto`**: verifica declarações de um pacote, enumerações e datatypes com e sem corpo, incluindo datatypes com especializações.
-
 ## 6. Tratamento de erros
 
 O relatório de erros registra tokens inesperados durante a análise sintática, informando a linha, o valor e o tipo do token, além de uma sugestão de correção. Após identificar o erro, o parser tenta se recuperar e continuar a análise, armazenando todas as ocorrências em relatorio_erros. Ao final, exibir_relatorio_erros() apresenta os erros encontrados ou informa que a ontologia é válida quando não há problemas sintáticos.
