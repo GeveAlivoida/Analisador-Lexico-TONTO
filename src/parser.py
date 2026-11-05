@@ -1,7 +1,7 @@
 import ply.yacc as yacc
 from lexer import tokens
 
-# --- ESTRUTURA PARA A TABELA DE SÍNTESE ---
+# --- ESTRUTURA PARA A TABELA DE SÍNTESE E ERROS ---
 tabela_sintese = {
     "pacote": None,
     "importacoes": [],
@@ -12,20 +12,20 @@ tabela_sintese = {
     "datatypes": []
 }
 
+relatorio_erros = [] # Lista global para guardar os erros
+
 # Variável auxiliar para rastrear a última classe lida
 ultima_classe = None
 
 def p_inicio(p):
     'inicio : pacote lista_importacoes lista_declaracoes'
 
-#regras de pacotes:
+# regras de pacotes:
 def p_pacote(p):
-    'pacote : PACKAGE CLASSE'
+    'pacote : PACKAGE nome'
     tabela_sintese["pacote"] = p[2]
-    print("pacote reconhecido:", p[2])
 
-
-#regras de importação
+# regras de importação
 def p_lista_importacoes(p):
     '''lista_importacoes : importacao lista_importacoes
                          | empty'''
@@ -33,14 +33,12 @@ def p_lista_importacoes(p):
 def p_importacao(p):
     'importacao : IMPORT CLASSE'
     tabela_sintese["importacoes"].append(p[2])
-    print("Pacote importado:", p[2])
 
 def p_empty(p):
     'empty :'
     pass
 
-
-#regras da lista de declarações (ponto de integração das demais partes):
+# regras da lista de declarações:
 def p_lista_declaracoes_varias(p):
     'lista_declaracoes : declaracao lista_declaracoes'
 
@@ -66,6 +64,11 @@ def p_declaracao_datatype(p):
 def p_declaracao_relacao_externa(p):
     'declaracao : relacao_externa'
 
+# REGRA DE RECUPERAÇÃO DE ERRO
+def p_declaracao_erro(p):
+    'declaracao : error'
+    pass
+
 def p_classe(p):
     'classe : ESTEREOTIPO_CLASSE CLASSE especializacao "{" lista_atributos "}"'
     global ultima_classe
@@ -76,10 +79,6 @@ def p_classe(p):
         "atributos": [],
         "relacoes_internas": []
     }
-    print("Classe reconhecida:", p[1], p[2])
-    if p[3]:
-        print("Especializa:", p[3])
-
 
 def p_classe_sem_corpo(p):
     'classe : ESTEREOTIPO_CLASSE CLASSE especializacao'
@@ -91,12 +90,8 @@ def p_classe_sem_corpo(p):
         "atributos": [],
         "relacoes_internas": []
     }
-    print("Classe reconhecida:", p[1], p[2])
-    if p[3]:
-        print("Especializa:", p[3])
 
 # Regras de atributos das classes
-
 def p_lista_atributo_varios(p):
     'lista_atributos : atributo lista_atributos'
 
@@ -106,9 +101,7 @@ def p_lista_atributo_relacao_interna(p):
 def p_lista_atributo_vazia(p):
     'lista_atributos :'
 
-
 # Regras de tipos dos atributos
-
 def p_tipo_atributo_nativo(p):
     'tipo_atributo : TIPO_NATIVO'
     p[0] = p[1]
@@ -118,32 +111,21 @@ def p_tipo_atributo_personalizado(p):
     p[0] = p[1]
 
 # Declaração de atributo
-
 def p_atributo(p):
     'atributo : RELACAO ":" tipo_atributo cardinalidade metapropriedades'
     if ultima_classe and ultima_classe in tabela_sintese["classes"]:
         tabela_sintese["classes"][ultima_classe]["atributos"].append(p[1])
 
-    print("Atributo reconhecido:", p[1], "| Tipo:", p[3])
-    print("Cardinalidade:", p[4])
-
-    if p[5]:
-        print("Metapropriedade:", p[5])
-
-#regra de metaatributos
+# regra de metaatributos
 def p_metapropriedades(p):
     'metapropriedades : "{" META_ATRIBUTO "}"'
     p[0] = p[2]
-
 
 def p_metapropriedades_vazia(p):
     'metapropriedades : empty'
     p[0] = None
 
-    
-
 # Regras de especialização
-
 def p_especializacao(p):
     'especializacao : SPECIALIZES lista_superclasses'
     p[0] = p[2]
@@ -160,17 +142,14 @@ def p_especializacao_vazia(p):
     'especializacao :'
     p[0] = None
 
-#regras de gensets:
+# regras de gensets:
 def p_genset_curto(p):
     'genset : restricao_disjuncao restricao_completude GENSET CLASSE WHERE lista_especificos SPECIALIZES CLASSE'
     tabela_sintese["gensets"].append(p[4])
-    print("Genset reconhecido:", p[4], "| geral:", p[8])
 
 def p_genset_completo(p):
     'genset : restricao_disjuncao restricao_completude GENSET CLASSE "{" GENERAL CLASSE SPECIFICS lista_especificos "}"'
     tabela_sintese["gensets"].append(p[4])
-    print("Genset reconhecido:", p[4], "| geral:", p[7])
-
 
 def p_restricao_disjuncao(p):
     'restricao_disjuncao : DISJOINT'
@@ -178,13 +157,11 @@ def p_restricao_disjuncao(p):
 def p_restricao_disjuncao_vazia(p):
     'restricao_disjuncao :'
 
-
 def p_restricao_completude(p):
     'restricao_completude : COMPLETE'
 
 def p_restricao_completude_vazia(p):
     'restricao_completude :'
-
 
 def p_lista_especificos_varios(p):
     'lista_especificos : CLASSE "," lista_especificos'
@@ -192,23 +169,19 @@ def p_lista_especificos_varios(p):
 def p_lista_especificos_um(p):
     'lista_especificos : CLASSE'
 
-
-#regras de relações:
+# regras de relações:
 def p_relacao_interna(p):
     'relacao_interna : estereotipo_relacao cardinalidade conector cardinalidade CLASSE'
     if ultima_classe and ultima_classe in tabela_sintese["classes"]:
         tabela_sintese["classes"][ultima_classe]["relacoes_internas"].append({
             "estereotipo": p[1], "destino": p[5]
         })
-    print("Relação interna reconhecida:", p[1], "->", p[5])
 
 def p_relacao_externa(p):
     'relacao_externa : estereotipo_relacao RELATION CLASSE cardinalidade conector cardinalidade CLASSE'
     tabela_sintese["relacoes_externas"].append({
         "estereotipo": p[1], "origem": p[3], "destino": p[7]
     })
-    print("Relação externa reconhecida:", p[1], p[3], "->", p[7])
-
 
 def p_estereotipo_relacao(p):
     'estereotipo_relacao : ARROBA ESTEREOTIPO_RELACAO'
@@ -216,7 +189,6 @@ def p_estereotipo_relacao(p):
 
 def p_estereotipo_relacao_vazio(p):
     'estereotipo_relacao :'
-
 
 def p_conector(p):
     '''conector : ASSOCIACAO
@@ -226,29 +198,23 @@ def p_conector(p):
                 | AGREGACAO RELACAO ASSOCIACAO
                 | ASSOCIACAO RELACAO AGREGACAO_INVERTIDA'''
 
-
 # regras de cardinalidade
-
 def p_cardinalidade_unica(p):
     'cardinalidade : ABRE_COLCHETE limite FECHA_COLCHETE'
     p[0] = p[2]
-
 
 def p_cardinalidade_intervalo(p):
     'cardinalidade : ABRE_COLCHETE limite INTERVALO limite FECHA_COLCHETE'
     p[0] = str(p[2]) + ".." + str(p[4])
 
-
 def p_cardinalidade_vazia(p):
     'cardinalidade :'
     p[0] = "1"
-
 
 def p_limite(p):
     '''limite : NUMERO
               | ASTERISCO'''
     p[0] = p[1]
-
 
 def p_nome_classe(p):
     "nome : CLASSE"
@@ -291,7 +257,6 @@ def p_lista_valores_enums_multipla(p):
     "lista_valores_enums : lista_valores_enums ',' nome"
     p[0] = p[1] + [p[3]]
 
-
 # Regras de enumerações
 def p_declaracao_enum_regra(p):
     "declaracao_enum : ENUM nome '{' lista_valores_enums_opcional '}'"
@@ -300,8 +265,6 @@ def p_declaracao_enum_regra(p):
         "nome" : p[2],
         "valores" : p[4]
     }
-    print("Enum reconhecida:", p[0])
-
 
 # Regras de tipos de dados
 def p_tipo_datatype_nativo(p):
@@ -319,7 +282,6 @@ def p_atributo_datatype(p):
         "tipo" : p[3]
     }
 
-
 def p_lista_atributos_datatype_unica(p):
     "lista_atributos_datatype : atributo_datatype"
     p[0] = [p[1]]
@@ -336,7 +298,6 @@ def p_lista_atributos_datatype_opcional(p):
     "lista_atributos_datatype_opcional : lista_atributos_datatype"
     p[0] = p[1]
 
-
 def p_corpo_datatype_opcional(p):
     "corpo_datatype_opcional : '{' lista_atributos_datatype_opcional '}'"
     p[0] = p[2]
@@ -344,7 +305,6 @@ def p_corpo_datatype_opcional(p):
 def p_corpo_datatype_vazio(p):
     "corpo_datatype_opcional :"
     p[0] = []
-
 
 def p_lista_tipos_especializados_unica(p):
     "lista_tipos_especializados : nome"
@@ -370,13 +330,11 @@ def p_declaracao_datatype_regra(p):
             "especializacoes" : p[3],
             "atributos" : p[4]
         }
-    print("DataType reconhecido:", p[0])
-
 
 # Função para exibir a Tabela de Síntese formatada
 def exibir_tabela_sintese():
     print("\n" + "="*50)
-    print("             TABELA DE SÍNTESE - TONTO")
+    print("            TABELA DE SÍNTESE - TONTO")
     print("="*50)
     print(f"Pacote Principal: {tabela_sintese['pacote']}")
     print(f"Importações: {', '.join(tabela_sintese['importacoes']) if tabela_sintese['importacoes'] else 'Nenhuma'}")
@@ -412,51 +370,33 @@ def exibir_tabela_sintese():
         print(f"  - {genset}")
     print("="*50)
 
-#regras de tratamento de erro:
+# Conjunto para rastrear quais linhas já tiveram erro registrado
+linhas_com_erro = set()
 
-def p_declaracao_erro(p):
-    'declaracao : error'
-    print(f"Recuperando erro na linha {p.lineno(1)}:")
-    parser.errok()  # Limpa o estado do parser para continuar a análise
-
-relatorio_erros = []
-
+# Regras de tratamento de erro
 def p_error(p):
     if p:
-        mensagem = f"Erro de sintaxe na linha {p.lineno}: token inesperado '{p.value}' (Tipo {p.type})"
+        # Só adiciona ao relatório se for o primeiro erro encontrado nesta linha
+        if p.lineno not in linhas_com_erro:
+            # AQUI: Adicionada a mensagem simples no final
+            relatorio_erros.append(f"Linha {p.lineno}: inesperado '{p.value}' (visualize essa linha para correção sintática)")
+            linhas_com_erro.add(p.lineno)
         
-        # Armazena no relatório
-        relatorio_erros.append({
-            "linha": p.lineno,
-            "token": p.value,
-            "mensagem": mensagem,
-            "sugestao": "Verifique a estrutura sintática anterior, ponto e vírgula ou chaves."
-        })
-        
-        print(f"| {mensagem} |")
-        
-        # IMPORTANTE: Informa ao parser para entrar no modo de recuperação
-        # O PLY vai descartar tokens até encontrar um que coincida com a regra seguinte
-        parser.errok()
+        parser.errok() 
     else:
-        print("Erro de sintaxe: Fim inesperado do arquivo (EOF).")
-        relatorio_erros.append({
-            "linha": "Fim do arquivo",
-            "token": "EOF",
-            "mensagem": "Fim inesperado do arquivo.",
-            "sugestao": "Verifique se esqueceu de fechar alguma chave '}'."
-        })
+        # AQUI também adicionei uma dica simples para o erro de fim de arquivo
+        relatorio_erros.append("Erro de sintaxe: Fim inesperado do arquivo (EOF). (verifique se fechou todas as chaves '}')")
 
+# Função para exibir a Tabela de Erros formatada no final
 def exibir_relatorio_erros():
-    print("\n" + "="*60)
-    print("           RELATÓRIO DE ERROS DA ONTOLOGIA")
-    print("="*60)
-    if not relatorio_erros:
-        print("Nenhum erro sintático encontrado! Ontologia válida.")
+    print("\n" + "="*50)
+    print("               TABELA DE ERROS")
+    print("="*50)
+    if len(relatorio_erros) == 0:
+        print("Nenhum erro encontrado. O código está perfeito!")
     else:
-        for i, e in enumerate(relatorio_erros, 1):
-            print(f"{i}. {e['mensagem']}")
-            print(f"   -> {e['sugestao']}")
-    print("="*60)
+        for erro in relatorio_erros:
+            print(f" - {erro}")
+    print("="*50)
 
 parser = yacc.yacc()

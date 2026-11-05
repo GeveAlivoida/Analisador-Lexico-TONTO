@@ -44,6 +44,8 @@ role Baterista specializes Musico, Instrumentista
 historicalRoleMixin Aposentado
 historicalRole MusicoAposentado specializes Musico, Aposentado
 
+djwidoaijdo  AJIAIAJ iaj OSOSOSO
+
 quality AnosDeExperiencia
 mode HabilidadeMusical
 intrinsicMode Destreza
