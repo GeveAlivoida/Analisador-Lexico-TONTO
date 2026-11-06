@@ -2,7 +2,7 @@ from lexer import lexer
 from parser import parser, exibir_tabela_sintese, exibir_relatorio_erros
 
 # testar os arquivo
-caminho_arquivo  = "testes/bandas_certo.tonto"
+caminho_arquivo  = "testes/Proprios/bandas_certo.tonto"
 
 # realizar a leitura do arquivo tonto
 with open(caminho_arquivo, "r", encoding="utf-8") as arquivo:
