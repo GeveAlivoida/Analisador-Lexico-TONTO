@@ -1,18 +1,38 @@
 from lexer import lexer
-from parser import parser, exibir_tabela_sintese, exibir_relatorio_erros
+from parser import (
+    parser,
+    tabela_sintese,
+    exibir_tabela_sintese,
+    exibir_relatorio_erros,
+    reiniciar_analise,
+    relatorio_erros
+)
 
-# testar os arquivo
-caminho_arquivo  = "testes/bandas_certo.tonto"
+from semantico import analisar_semantica
 
-# realizar a leitura do arquivo tonto
+# Arquivo para teste
+caminho_arquivo = "testes/mode_rolemixin_errado.tonto"
+
+# Realizar a leitura do arquivo TONTO
 with open(caminho_arquivo, "r", encoding="utf-8") as arquivo:
     codigo = arquivo.read()
 
-#reinicia o contador de linhas 
+# Reiniciar as informações
 lexer.lineno = 1
+reiniciar_analise()
 
-#executar a analise sintática
+# Executar a análise sintática
 parser.parse(codigo, lexer=lexer)
 
+# Exibir resultados da análise sintática
 exibir_tabela_sintese()
 exibir_relatorio_erros()
+
+# Executar a análise semântica
+if not relatorio_erros:
+    analisar_semantica(
+        tabela_sintese,
+        aplicar_coercao=True
+    )
+else:
+    print("Corrija os erros sintáticos antes da análise semântica.")

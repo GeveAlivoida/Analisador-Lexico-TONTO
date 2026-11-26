@@ -1,0 +1,18 @@
+package Exemplo
+
+kind Pessoa
+kind Empresa
+
+mode Afeicao {
+    @characterization [1..*] -- [1] Pessoa
+    @externalDependence [1..*] -- [1] Empresa
+}
+
+roleMixin Cliente
+role ClientePessoa specializes Pessoa, Cliente
+role ClienteEmpresa specializes Empresa, Cliente
+
+disjoint complete genset TiposDeCliente {
+    general Cliente
+    specifics ClientePessoa, ClienteEmpresa
+}
