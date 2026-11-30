@@ -11,7 +11,7 @@ from parser import (
 from semantico import analisar_semantica
 
 # Arquivo para teste
-caminho_arquivo = "testes/mode_rolemixin_errado.tonto"
+caminho_arquivo = "testes/Proprios/role_incompleto.tonto"
 
 # Realizar a leitura do arquivo TONTO
 with open(caminho_arquivo, "r", encoding="utf-8") as arquivo:

@@ -1,0 +1,15 @@
+package Exemplo
+kind Pessoa
+subkind Homem specializes Pessoa
+subkind Mulher specializes Pessoa
+disjoint complete genset Pessoa_Genset {
+    general Pessoa
+    specifics Homem, Mulher
+}
+
+role Estudante specializes Pessoa
+role Professor specializes Pessoa
+complete genset Pessoa_Role_Genset {
+    general Pessoa
+    specifics Estudante, Professor
+}

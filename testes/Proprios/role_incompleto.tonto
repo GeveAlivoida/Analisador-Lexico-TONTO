@@ -1,0 +1,5 @@
+// Genset faltando
+package Exemplo
+kind Pessoa
+role Estudante specializes Pessoa
+role Professor specializes Pessoa

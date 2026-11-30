@@ -7,17 +7,6 @@ from copy import deepcopy
 from dataclasses import dataclass
 from functools import singledispatch
 
-
-# 1. Subkind Pattern - reservado para os colegas.
-def validar_subkind(tabela):
-    return None
-
-
-# 2. Role Pattern - reservado para os colegas.
-def validar_role(tabela):
-    return None
-
-
 # 3. Phase Pattern - reservado para os colegas.
 def validar_phase(tabela):
     return None
@@ -104,6 +93,144 @@ def concluir_coercao(resultado, correcoes, erros_restantes, estrutura_corrigida)
     resultado['estrutura_corrigida'] = estrutura_corrigida if correcoes else None
     return resultado
 
+# ------------------------------------------------------------
+# BASE COMUM: SUBKIND PATTERN e ROLE PATTERN
+# kind + filhos que o especializam + genset sobre os filhos.
+# ------------------------------------------------------------
+REGRAS_ESPECIALIZACAO = {
+    'subkind': {
+        'padrao': 'Subkind Pattern',
+        'estereotipo': 'subkind',
+        'singular': 'subkind',
+        'rotulo': 'subkinds',
+        'disjoint_obrigatorio': True,   # "disjoint" se aplica a subkinds
+        'minimo_tentativa': 1,          # 1 subkind já indica tentativa de padrão
+    },
+    'role': {
+        'padrao': 'Role Pattern',
+        'estereotipo': 'role',
+        'singular': 'role',
+        'rotulo': 'roles',
+        'disjoint_obrigatorio': False,  # "disjoint" não se aplica a roles
+        'minimo_tentativa': 2,          # 1 role isolado pertence a Relator/RoleMixin
+    },
+}
+
+def obter_especializacoes(classes, kind, estereotipo):
+    # Classes do estereótipo que especializam diretamente o kind.
+    return {n: d for n, d in classes.items()
+            if d['estereotipo'] == estereotipo
+            and kind in (d['especializa'] or [])}
+
+def gensets_relevantes(gensets, kind, filhos):
+    # Gensets cujo general é o kind e que citam ao menos um dos filhos.
+    return [g for g in gensets
+            if g['general'] == kind and set(g['specifics']) & set(filhos)]
+
+def e_tentativa_de_padrao(filhos, gensets, regra):
+    if not filhos:
+        return False
+    return len(filhos) >= regra['minimo_tentativa'] or bool(gensets)
+
+def verificar_especializacoes(kind, filhos, gensets, regra, verificar_disjoint=True):
+    erros = []
+    rotulo = regra['rotulo']
+
+    if len(filhos) < 2:
+        erros.append(f'São necessários pelo menos dois {rotulo} que especializem {kind}.')
+
+    if not gensets:
+        erros.append(f'Genset ausente: declare um genset com general {kind} e specifics {rotulo}.')
+        return erros
+
+    cobertos = set()
+    for g in gensets:
+        local = f'genset {g["nome"]}, linha {g["linha"]}'
+        especificos = g['specifics']
+
+        # set não aceita repetidos
+        if len(especificos) != len(set(especificos)):
+            erros.append(f'{local}: specifics com repetição.')
+        for e in dict.fromkeys(especificos):
+            if e not in filhos:
+                erros.append(f'{local}: {e} não é {regra["singular"]} de {kind}.')
+        cobertos.update(e for e in especificos if e in filhos)
+
+        if verificar_disjoint and g['disjoint'] != regra['disjoint_obrigatorio']:
+            if regra['disjoint_obrigatorio']:
+                erros.append(f'{local}: disjoint é obrigatório para {rotulo}.')
+            else:
+                erros.append(f'{local}: disjoint não se aplica a {rotulo}.')
+
+    for filho in filhos:
+        if filho not in cobertos:
+            erros.append(f'{filho} não aparece em nenhum genset de {kind}.')
+    return erros
+
+def verificar_orfaos(classes, regra):
+    # Subkind/role sem classe-mãe resulta em padrão incompleto.
+    resultados = []
+    for nome, dados in classes.items():
+        if dados['estereotipo'] != regra['estereotipo']:
+            continue
+        maes = dados['especializa'] or []
+        if not maes:
+            erros = [f'{nome} não especializa nenhum kind.']
+        elif not any(m in classes for m in maes):
+            erros = [f'{nome}: classe-mãe {m} não resolvida na tabela local.'
+                     for m in maes]
+        else:
+            continue
+        resultado = registrar_resultado(regra['padrao'], nome, dados, erros)
+        resultados.append(concluir_coercao(resultado, [], erros, None))
+    return resultados
+
+def validar_especializacao(tabela, chave, aplicar_coercao=False):
+    regra = REGRAS_ESPECIALIZACAO[chave]
+    classes = tabela['classes']
+    resultados = []
+
+    for nome, dados in classes.items():
+        if dados['estereotipo'] != 'kind':
+            continue
+
+        filhos = obter_especializacoes(classes, nome, regra['estereotipo'])
+        gensets = gensets_relevantes(tabela['gensets'], nome, filhos)
+        if not e_tentativa_de_padrao(filhos, gensets, regra):
+            continue
+
+        # Sobrecarga: PadraoCompleto x PadraoIncompleto via registrar_resultado.
+        erros = verificar_especializacoes(nome, filhos, gensets, regra)
+        resultado = registrar_resultado(regra['padrao'], nome, dados, erros)
+
+        # Coerção em cópia: só ajusta o "disjoint" de um genset único e
+        # inequívoco, e apenas se não houver outro problema estrutural.
+        copia = deepcopy(gensets)
+        correcoes = []
+        estruturais = verificar_especializacoes(
+            nome, filhos, copia, regra, verificar_disjoint=False)
+        if aplicar_coercao and not estruturais and len(copia) == 1:
+            corrigir_campo(copia[0], 'disjoint',
+                           regra['disjoint_obrigatorio'], correcoes)
+
+        restantes = verificar_especializacoes(nome, filhos, copia, regra)
+        resultados.append(concluir_coercao(resultado, correcoes, restantes, copia))
+
+    resultados.extend(verificar_orfaos(classes, regra))
+    resultados.sort(key=lambda r: r['linha'])   # saída por linha de código
+    return resultados
+
+# ------------------------------------------------------------
+# 1. SUBKIND PATTERN
+# ------------------------------------------------------------
+def validar_subkind(tabela, aplicar_coercao=False):
+    return validar_especializacao(tabela, 'subkind', aplicar_coercao)
+
+# ------------------------------------------------------------
+# 2. ROLE PATTERN
+# ------------------------------------------------------------
+def validar_role(tabela, aplicar_coercao=False):
+    return validar_especializacao(tabela, 'role', aplicar_coercao)
 
 # ------------------------------------------------------------
 # 5. MODE PATTERN
@@ -286,8 +413,8 @@ def analisar_semantica(tabela, aplicar_coercao=False):
     pendentes = []
 
     validadores = [
-        ('Subkind Pattern', validar_subkind),
-        ('Role Pattern', validar_role),
+        ('Subkind Pattern', lambda t: validar_subkind(t, aplicar_coercao)),
+        ('Role Pattern', lambda t: validar_role (t, aplicar_coercao)),
         ('Phase Pattern', validar_phase),
         ('Relator Pattern', validar_relator),
         ('Mode Pattern', lambda t: validar_mode(t, aplicar_coercao)),
