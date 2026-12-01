@@ -1,20 +1,121 @@
 # Analisador semântico TONTO.
 # Contrato: cada validador recebe tabela_sintese e retorna uma lista
 # de dicionários com padrao, classe, linha, completo e erros.
-# None indica que a implementação ainda está pendente.
 
 from copy import deepcopy
 from dataclasses import dataclass
 from functools import singledispatch
 
-# 3. Phase Pattern - reservado para os colegas.
-def validar_phase(tabela):
-    return None
+# 3. Phase Pattern
+def validar_phase(tabela, aplicar_coercao=False):
+    return validar_especializacao(tabela, 'phase', aplicar_coercao)
 
 
-# 4. Relator Pattern - reservado para os colegas.
+# 4. Relator Pattern
 def validar_relator(tabela):
-    return None
+    resultados = []
+    classes = tabela['classes']
+    
+    for nome, dados in classes.items():
+        if dados['estereotipo'] != 'relator':
+            continue
+        #print("Relator encontrado: ", nome)
+
+        mediacoes = []
+        erros = []
+
+        for relacao in dados['relacoes_internas']:
+            if relacao['estereotipo'] != 'mediation':
+                continue
+            mediacoes.append(relacao)
+        if len(mediacoes) < 2:
+            erros.append(f'São necessárias pelo menos duas relações mediation para o relator {nome}.')
+
+        for relacao in mediacoes:
+            destino = relacao['destino']
+            # verifica se o destino existe e é do estereótipo role
+            if destino not in classes:
+                erros.append(f'Destino {destino} não foi declarado.')
+                continue
+            elif classes[destino]['estereotipo'] != 'role':
+                erros.append(f'Destino {destino} deve ser do estereótipo role.')
+                continue
+            
+            maes = classes[destino]['especializa'] or []
+
+            # Verifica se o role possui exatamente uma classe-mãe do tipo kind
+            if not maes:
+                erros.append(f'Role {destino} não possui classe-mãe.')
+                continue
+            if len(maes) != 1:
+                erros.append(f'Role {destino} deve especializar apenas um kind.')
+                continue
+            mae = maes[0]
+            if mae not in classes:
+                erros.append(f'Classe-mãe {mae} do role {destino} não foi declarada.')
+            elif classes[mae]['estereotipo'] != 'kind':
+                erros.append(f'Role {destino} não possui classe-mãe kind.')
+
+            # Verifica cardinalidades da relação mediation
+            if relacao['cardinalidade_origem'] != '1..*':
+                erros.append(f'Relação mediation do relator {nome} deve ter cardinalidade [1..*] na origem.')
+            if relacao['cardinalidade_destino'] != '1..*':
+                erros.append(f'Relação mediation do relator {nome} deve ter cardinalidade [1..*] no destino.')
+            if relacao['conector'] != '--':
+                erros.append(f'Relação mediation do relator {nome} deve ter conector "--".')
+
+
+        roles_mediados = {
+            relacao['destino']
+            for relacao in mediacoes
+        }
+
+        materiais = []
+
+        for relacao_externa in tabela['relacoes_externas']:
+            if relacao_externa['estereotipo'] == 'material':
+                materiais.append(relacao_externa)
+
+        if not materiais:
+            erros.append(
+                f'Relator {nome} não possui relação material.'
+            )
+        else:
+            material_correta = False
+
+            for material in materiais:
+                extremos = {
+                    material['origem'],
+                    material['destino']
+                }
+
+                if extremos == roles_mediados:
+                    material_correta = True
+
+                    if material['conector'] != '--':
+                        erros.append(
+                            f'Relação material do relator {nome} deve ter conector "--".'
+                        )
+                    if material['cardinalidade_origem'] != '1..*':
+                        erros.append(
+                            f'Relação material do relator {nome} deve ter cardinalidade [1..*] na origem.'
+                        )
+                    if material['cardinalidade_destino'] != '1..*':
+                        erros.append(
+                            f'Relação material do relator {nome} deve ter cardinalidade [1..*] no destino.'
+                        )
+                    break
+
+            if not material_correta:
+                erros.append(
+                    f'A relação material do relator {nome} '
+                    f'deve conectar os roles mediados.'
+                )
+
+        resultado = registrar_resultado('Relator Pattern', nome, dados, erros)
+        resultados.append(resultado)
+
+    return resultados
 
 
 # ------------------------------------------------------------
@@ -114,6 +215,14 @@ REGRAS_ESPECIALIZACAO = {
         'disjoint_obrigatorio': False,  # "disjoint" não se aplica a roles
         'minimo_tentativa': 2,          # 1 role isolado pertence a Relator/RoleMixin
     },
+    'phase': {
+        'padrao': 'Phase Pattern',
+        'estereotipo': 'phase',
+        'singular': 'phase',
+        'rotulo': 'phases',
+        'disjoint_obrigatorio': True,  
+        'minimo_tentativa': 2,          
+    }
 }
 
 def obter_especializacoes(classes, kind, estereotipo):
@@ -415,7 +524,7 @@ def analisar_semantica(tabela, aplicar_coercao=False):
     validadores = [
         ('Subkind Pattern', lambda t: validar_subkind(t, aplicar_coercao)),
         ('Role Pattern', lambda t: validar_role (t, aplicar_coercao)),
-        ('Phase Pattern', validar_phase),
+        ('Phase Pattern', lambda t: validar_phase(t, aplicar_coercao)),
         ('Relator Pattern', validar_relator),
         ('Mode Pattern', lambda t: validar_mode(t, aplicar_coercao)),
         ('RoleMixin Pattern', lambda t: validar_rolemixin(t, aplicar_coercao))
