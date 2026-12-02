@@ -1,0 +1,9 @@
+// Falta disjoint, resultado esperado incompleto
+package Exemplo
+kind Pessoa
+subkind Homem specializes Pessoa
+subkind Mulher specializes Pessoa
+complete genset Pessoa_Genset {
+    general Pessoa
+    specifics Homem, Mulher
+}

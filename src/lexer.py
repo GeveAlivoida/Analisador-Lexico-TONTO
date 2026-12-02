@@ -117,12 +117,12 @@ def t_NOVO_TIPO(t):
     r'[A-Za-z]+DataType(?![a-zA-Z0-9_])'
     return t
 
-def t_INSTANCIA(t):
-    r'[a-zA-Z][A-Za-z_]*[0-9]+(?![a-zA-Z0-9_])' 
+def t_CLASSE(t):
+    r'[A-Z][A-Za-z0-9_]*(?![a-zA-Z0-9_])'
     return t
 
-def t_CLASSE(t):
-    r'[A-Z][A-Za-z_]*(?![a-zA-Z0-9_])'
+def t_INSTANCIA(t):
+    r'[a-z][A-Za-z_]*[0-9]+(?![a-zA-Z0-9_])'
     return t
 
 def t_RELACAO(t):
